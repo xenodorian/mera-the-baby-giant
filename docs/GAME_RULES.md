@@ -9,7 +9,7 @@
 - The L2 barrier blocks every hit while it is held.
   - The bubble is sized by `tools/fit_barrier.py`, from every opaque pixel of the held pose (heal f5-8: body, raised hand and energy ball), plus a 3 px margin. Result: centre (-3, -38) art px, radius 44.5 art px, scaled by size and mirrored by facing.
   - While it is up, Mera's hurtbox is the bubble's bounding square, so the blocking area matches what you see.
-  - R2 while the bubble is up drops lightning (100 rage, spends the bar) and the bubble stays. L2 alone never taps into lightning.
+  - R2 while the bubble is up is the Fury chord (v0.26.14): Fury, or the Fury menu if an extra Fury move is owned. The bubble drops. L2 alone never taps into lightning.
 - Movement speed and hit/hurt boxes scale with size. At 1x: walk 50, run 200, ground/aerial dash 1600, and back dodge 800 px/s.
   - The dashes and the dodge play their animations at 2x speed, so every key frame is kept, and leave a pooled afterimage trail (up to 8 ghosts).
 
@@ -43,8 +43,10 @@ Damage dealt = base damage × Mera's current size (1x does 1×, 3x does 3×).
 
 ## Rage and Fury
 - **Three rage attacks, each costs 100.** A meter raised past 100 keeps the rest.
-  - **R2 alone: lightning.** One bolt per enemy on screen, left to right, 0.08 s apart. Costs 100 rage. With nobody on screen, one bolt lands in front of her.
+  - **R2 alone: a mana potion** (v0.26.14). +30 mana (`Tuning.STAMINA_POTION`), one potion used; nothing happens (fail cue) with no potion, and a full bar keeps the potion. Mana potions are picked up and stored like health potions (`Carry.mana_pots`, cap 5, shop row "Mana potion slots"). The HUD potion line names both counts: `HEAL n [L1]   MANA POTION n [R2]`.
+  - **Lightning** is a bought Fury move (shop page 2, 200 gold, locked at the start). One bolt per enemy on screen, left to right, 0.08 s apart. Costs 100 rage. With nobody on screen, one bolt lands in front of her. It is started from the Fury menu (below), or by L2+R2 directly when Fury itself is not bought.
   - **L2+R2: Fury** (bought in the shop, page 2) for 12 s. The red bar during Fury is the timer, not the leftover rage. She cannot be hit while it lasts.
+  - **Fury menu.** With one Fury move owned, L2+R2 starts it at once. With two or more (the base Fury plus a bought extra, today only Lightning) L2+R2 at 100 rage or more **pauses the game** on a menu of the owned Fury moves (`scripts/game/fury_picker.gd`; list in `Carry.FURY_MOVES`). A or a tap uses a move (it unpauses and starts it, 100 rage); B / Esc / CANCEL leaves with nothing spent. Below 100 rage the menu does not open.
   - **R3 / numpad 5 / screen tap: freeze slash.** Needs 100 rage (even during Fury). Costs 100. It does not start Fury. Every enemy on screen is marked (numbers repeat past 9, one input cuts all with that number); the world unfreezes the moment every number shown is entered.
 - **Fury aura (v0.4: particles):**
   - Two CPU particle layers of pixel flame tongues (`CPUParticles2D`, world space, so emitted flames stay where they were born):
@@ -62,7 +64,7 @@ Damage dealt = base damage × Mera's current size (1x does 1×, 3x does 3×).
 - At **100 rage or more**, **L2+R2** starts **Fury** for 12 s and spends **100 rage**. She cannot be hit until it ends.
   - Red aura; all spell fx, beams, explosions and lightning turn deep red.
   - Sfx are pitched down (×0.72) through a low-pass + overdrive bus.
-  - Flight: Up in the air takes off; R2 or Down at ground level lands. **R2 alone is lightning**, not Fury.
+  - Flight: Up in the air takes off; R2 or Down at ground level lands. **R2 alone is a mana potion** (outside Fury), not Fury.
 - **Freeze slash:** R3 on a pad, numpad 5 on a keyboard, a tap on the screen on mobile (it replaced the four-button chord) at **100 rage or more**. It costs **100 rage** and does **not** start Fury. Mera and the whole world stop for up to 8 s. Every living enemy on screen (and the boss) gets a mark from 1 to 9, spread evenly and repeated past 9; the arrows and digits are drawn 3x larger. A keyboard shows the digit; a gamepad or the touchscreen shows the arrow (numpad layout, 5 is a dot). The matching top-row number, numpad key, right-stick flick, swipe, or a tap / R3 cuts that enemy for a **flat 3** (not × size), with the knife-slice sound and a slash drawn on them. One input cuts every enemy with that number; the world unfreezes the moment every number shown has been entered, or when the 8 s run out. Top-row 1 and 2 are still L2 and R2 outside the freeze; the numpad is only the right stick.
 
 ## Mana (v0.4, renamed v0.9.4)
@@ -111,7 +113,7 @@ Damage dealt = base damage × Mera's current size (1x does 1×, 3x does 3×).
 - **Drops**, as two independent rolls: **35 %** a blue +30 stamina potion, **10 %** a blue-and-white +5 max stamina potion. Plus a red sphere for **+4 % rage** (my choice: he is easier than the Fire Knight's +10 %).
 
 ## Beam and lightning reach
-- The combo beam is locked until bought in the shop (page 2). Lightning is always available.
+- The combo beam is locked until bought in the shop (page 2). Lightning is locked until bought in the shop (page 2, 200 gold) and is used from the Fury menu (L2+R2).
 - The combo beam (X X X Y, normal and Fury red) and the lightning always reach **off-screen**, at any size, from any position, in either facing, and while the camera scrolls.
 - **Combo input:** the beam needs X X X Y. The Y may come at any time during the third hit (2x-1 or 2x-2) or up to 250 ms after it.
   - X X Y is always 1x → 2x → 3x. A second Y after it (X X Y Y) is swallowed, never the beam.

@@ -319,8 +319,10 @@ func _keyboard_tests() -> void:
 	m.rage = 100.0
 	g.last_strike = null
 	var strikes0: int = g.strikes_made
+	m.mana_pots = 1
+	m.stamina = 10.0
 	await _kdrive([[2, KEY_2, true], [8, KEY_2, false]], 40)
-	_check("keyboard: 2 alone -> lightning (costs 100), not Fury", (not m.fury) and m.rage == 0.0 and g.strikes_made > strikes0, "rage=%f fury=%s" % [m.rage, m.fury])
+	_check("keyboard (v0.26.14): 2 alone -> a mana potion, no lightning, no Fury, the rage stays", (not m.fury) and m.rage == 100.0 and g.strikes_made == strikes0 and m.mana_pots == 0 and m.stamina > 30.0, "rage=%f fury=%s pots=%d mana=%.1f" % [m.rage, m.fury, m.mana_pots, m.stamina])
 	g.queue_free()
 	await physics_frame
 	g = await _new_game()
@@ -419,11 +421,13 @@ func _run() -> void:
 	await _drive(gr, [[5, "l2", true], [8, "l2", false]], 30)
 	_check("L2 tap does not spend rage or strike", gr.last_strike == null and gr.mera.rage == 100.0 and not gr.mera.fury, "rage=%f" % gr.mera.rage)
 	var strikes1: int = gr.strikes_made
+	gr.mera.mana_pots = 1
+	gr.mera.stamina = 5.0
 	await _drive(gr, [[5, "r2", true], [8, "r2", false]], 40)
 	for _f in 40:
 		await physics_frame
 	var struck: bool = gr.strikes_made > strikes1
-	_check("R2 alone spends the meter and strikes, and does not start Fury", gr.mera.rage == 0.0 and not gr.mera.rage_spending and struck and not gr.mera.fury, "rage=%f struck=%s fury=%s" % [gr.mera.rage, struck, gr.mera.fury])
+	_check("R2 alone (v0.26.14) drinks a mana potion: no strike, the rage stays, no Fury", gr.mera.rage == 100.0 and not struck and not gr.mera.fury and gr.mera.mana_pots == 0 and gr.mera.stamina > 30.0, "rage=%f struck=%s fury=%s pots=%d" % [gr.mera.rage, struck, gr.mera.fury, gr.mera.mana_pots])
 	gr.queue_free()
 	await process_frame
 	gr = await _new_game()
@@ -1758,6 +1762,7 @@ func _run() -> void:
 	await _slideshow_timer_blast_tests()
 	await _speaker_impact_restart_tests()
 	await _crt_tests()
+	await _fury_menu_tests()
 	print("\n%d passed, %d failed" % [passes, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -2507,7 +2512,7 @@ func _updater_tests() -> void:
 	var from13: Dictionary = U.pick_latest(rel_cur, "0.26.13")
 	U.platform = old_p
 	_check("updater: a v0.26.13-playable release is offered to a 0.26.12 Windows or Android build, and a 0.26.13 build is up to date", String(from12w.get("tag", "")) == "v0.26.13-playable" and String(from12w.get("asset", "")).ends_with("_Windows.exe") and String(from12w.get("sums_url", "")).ends_with("SHA256SUMS.txt") and String(from12a.get("asset", "")).ends_with("_Android.apk") and from13.is_empty(), "%s / %s / %s" % [from12w, from12a, from13])
-	_check("updater: this release is 0.26.13 and the Android preset is versionName 0.26.13 / versionCode 80", U.current_version() == "0.26.13" and ep.contains("version/name=\"0.26.13\"") and ep.contains("version/code=80"), U.current_version())
+	_check("updater: this release is 0.26.14 and the Android preset is versionName 0.26.14 / versionCode 81", U.current_version() == "0.26.14" and ep.contains("version/name=\"0.26.14\"") and ep.contains("version/code=81"), U.current_version())
 	var sums: Dictionary = U.parse_sums("2f8d1922a8200a7376b2d1b47a7ae53c94630ecb5f7379aacb89e0df616c6034  Mera_Playable_v0.8.2_Android.apk\nbad line\nE651481F13ACB020679C115A78D0A71D7E35C01186B099216851781A37A2B08F *Mera_Playable_v0.8.2_Windows.exe\n")
 	_check("updater: SHA256SUMS.txt parses (sha256sum format, binary '*' marker, case-insensitive)", sums.size() == 2 and String(sums.get("Mera_Playable_v0.8.2_Windows.exe", "")).begins_with("e651481f"), str(sums))
 	# verification: right file passes, a corrupted one is deleted
@@ -3860,7 +3865,7 @@ func _unlock_tests() -> void:
 	C.test_all = false
 	g = await _s4_new(3)
 	g.mera.rage = 100.0
-	g.mera._try_fury()
+	g.mera._fury_chord()
 	_check("gating: Fury does nothing without its unlock", not g.mera.fury, "")
 	C.test_all = true
 	g.queue_free()
@@ -4081,7 +4086,7 @@ func _session_tests() -> void:
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(menu)
 	await process_frame
-	_check("shop pages: Mera's shop has 18 rows on 4 pages", menu._all_rows().size() == 18 and menu._page_count() == 4, "rows %d pages %d" % [menu._all_rows().size(), menu._page_count()])
+	_check("shop pages: Mera's shop has 19 rows on 4 pages", menu._all_rows().size() == 19 and menu._page_count() == 4, "rows %d pages %d" % [menu._all_rows().size(), menu._page_count()])
 	menu.shop_page = 2
 	menu.shop_i = 3
 	menu.btn = 0
@@ -7214,3 +7219,240 @@ func _crt_tests() -> void:
 	ST._load()
 	_check("crt: tests leave the setting off", ST.crt == false, "%s" % ST.crt)
 
+
+
+# ================================================================ v0.26.14 (t122u): R2 = mana potion, L2+R2 = Fury (or the Fury menu), lightning is bought
+func _fury_menu_tests() -> void:
+	var C = load("res://scripts/game/carry.gd")
+	var snd: Node = root.get_node("Sfx")
+	C.reset()
+	C.test_all = true
+	C.test_lightning = false
+	# ---- mana potion on R2
+	var g: Node = await _new_game()
+	var m: Node = g.mera
+	m.rage = 100.0
+	m.mana_pots = 2
+	m.stamina = 10.0
+	var strikes: int = g.strikes_made
+	await _drive(g, [[5, "r2", true], [6, "r2", false]], 8)
+	_check("R2: the potion waits out the chord window (nothing is drunk 2 frames after the press)", m.mana_pots == 2, "pots %d" % m.mana_pots)
+	await _drive(g, [], 12)
+	_check("R2 alone: drinks one mana potion (+30 mana), spends no rage, no strike, no Fury", m.mana_pots == 1 and m.stamina >= 39.0 and m.rage == 100.0 and g.strikes_made == strikes and not m.fury, "pots %d mana %.1f rage %.0f" % [m.mana_pots, m.stamina, m.rage])
+	m.stamina = m.stamina_max
+	await _drive(g, [[3, "r2", true], [4, "r2", false]], 20)
+	_check("R2 with a full mana bar: nothing is drunk, the potion stays", m.mana_pots == 1, "pots %d" % m.mana_pots)
+	m.stamina = 10.0
+	m.mana_pots = 0
+	snd.history.clear()
+	await _drive(g, [[3, "r2", true], [4, "r2", false]], 20)
+	var failed := false
+	for h in snd.history:
+		if h[0] == "fail":
+			failed = true
+	_check("R2 with no mana potion: fail cue, mana unchanged, no lightning, no Fury", failed and m.mana_pots == 0 and m.stamina < 20.0 and g.strikes_made == strikes and not m.fury, "failed %s pots %d mana %.1f" % [failed, m.mana_pots, m.stamina])
+	# the E / L3 button still drinks at once
+	m.mana_pots = 1
+	m.stamina = 10.0
+	await _drive(g, [[3, "mana", true], [4, "mana", false]], 6)
+	_check("L3 / E still drinks a mana potion at once", m.mana_pots == 0 and m.stamina > 30.0, "pots %d mana %.1f" % [m.mana_pots, m.stamina])
+	# in the air
+	m.mana_pots = 1
+	m.stamina = 10.0
+	await _drive(g, [[2, "up", true], [4, "up", false]], 14)
+	var airborne: bool = not m.on_ground
+	await _drive(g, [[1, "r2", true], [2, "r2", false]], 14)
+	_check("R2 in the air drinks a mana potion too", airborne and m.mana_pots == 0 and m.stamina > 30.0, "air %s pots %d mana %.1f" % [airborne, m.mana_pots, m.stamina])
+	g.queue_free()
+	await process_frame
+	# ---- 1+2 is Fury (no extra Fury moves): immediate, no potion, no picker, the chord window works in both orders
+	for order in [["l2", "r2"], ["r2", "l2"]]:
+		for gap in [0, 2, 3]:
+			g = await _new_game()
+			m = g.mera
+			m.rage = 100.0
+			m.mana_pots = 3
+			m.stamina = 10.0
+			await _drive(g, [[5, order[0], true], [5 + gap, order[1], true], [14, order[0], false], [14 + gap, order[1], false]], 40)
+			_check("1+2 (%s then %s, %d frames apart) with no extra Fury move: Fury at once, no mana potion, no menu" % [order[0], order[1], gap], m.fury and m.mana_pots == 3 and m.stamina < 25.0 and not g.fury_picker.open and not g.get_tree().paused and "lightning" not in m.move_keys, "fury %s pots %d open %s" % [m.fury, m.mana_pots, g.fury_picker.open])
+			g.queue_free()
+			await process_frame
+	# ---- lightning is a paid unlockable
+	C.test_all = false
+	C.reset()
+	_check("lightning starts locked (also under test_all) and is not a Fury option", not C.owns("lightning") and "lightning" not in C.fury_options() and "lightning" in C.MOVE_IDS and C.PRICE_MOVE["lightning"] == 200, "%s" % [C.fury_options()])
+	C.test_all = true
+	_check("test_all leaves lightning off so plain Fury tests keep their one-option chord", not C.owns("lightning") and C.fury_options() == ["fury_mode"], "%s" % [C.fury_options()])
+	C.test_all = false
+	C.gold = 150
+	_check("lightning: refused with too little gold", C.buy("move:lightning") == "gold" and not C.owns("lightning"), "")
+	C.gold = 500
+	_check("lightning: bought for 200 gold", C.buy("move:lightning") == "" and C.owns("lightning") and C.gold == 300 and C.buy("move:lightning") == "owned", "gold %d" % C.gold)
+	C.moves = {}
+	C.ready = false
+	C.ensure()
+	_check("lightning: the purchase is saved and survives a reload", C.owns("lightning") and C.gold == 300, "%s gold %d" % [C.moves, C.gold])
+	C.reset()
+	var menu: Node = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	await process_frame
+	var rows: Array = menu._all_rows()
+	var li: int = rows.find("move:lightning")
+	menu.mode = "shop"
+	menu.shop_page = li / menu.SHOP_PER_PAGE
+	menu.shop_i = li % menu.SHOP_PER_PAGE
+	C.gold = 250
+	_check("shop: lightning is a row on the moves page with its name and price", li > rows.find("move:fury_mode") and menu._shop_name(menu.shop_i).begins_with("Lightning") and menu._shop_price(menu.shop_i) == 200 and menu._shop_stat(menu.shop_i) == "locked", "row %d name %s" % [li, menu._shop_name(menu.shop_i)])
+	menu._shop_buy()
+	_check("shop: buying it takes 200 gold and shows it as owned", C.owns("lightning") and C.gold == 50 and menu._shop_stat(menu.shop_i) == "owned", "gold %d" % C.gold)
+	menu.queue_free()
+	await process_frame
+	C.reset()
+	# ---- Fury menu: extra Fury move bought -> 1+2 pauses on the menu
+	C.test_all = true
+	C.test_lightning = true
+	g = await _new_game()
+	m = g.mera
+	var fp: Node = g.fury_picker
+	m.rage = 100.0
+	m.mana_pots = 3
+	m.stamina = 10.0
+	var s0: int = g.strikes_made
+	await _drive(g, [[5, "l2", true], [5, "r2", true], [12, "l2", false], [12, "r2", false]], 24)
+	var paused_now: bool = g.get_tree().paused
+	var t_open: float = m.now
+	for _i in 10:
+		await physics_frame
+	_check("1+2 with lightning owned: the game pauses on the Fury menu (Fury first, then Lightning)", fp.open and paused_now and fp.choices == ["fury_mode", "lightning"] and fp.sel == 0, "open %s paused %s %s" % [fp.open, paused_now, fp.choices])
+	_check("Fury menu: nothing is spent or started yet, no potion, and the clock is frozen", m.rage == 100.0 and not m.fury and m.mana_pots == 3 and g.strikes_made == s0 and m.now == t_open, "rage %.0f fury %s now %.0f/%.0f" % [m.rage, m.fury, m.now, t_open])
+	g.toggle_pause()
+	_check("Fury menu: Start does not open or close the pause menu over it", not g.paused_play and fp.open, "")
+	var ev := InputEventAction.new()
+	ev.action = "down"
+	ev.pressed = true
+	fp._unhandled_input(ev)
+	_check("Fury menu: Down moves to Lightning", fp.sel == 1, "sel %d" % fp.sel)
+	ev = InputEventAction.new()
+	ev.action = "up"
+	ev.pressed = true
+	fp._unhandled_input(ev)
+	ev = InputEventAction.new()
+	ev.action = "btn_b"
+	ev.pressed = true
+	fp._unhandled_input(ev)
+	await physics_frame
+	await physics_frame
+	_check("Fury menu: B cancels, the game runs again and no rage was spent", not fp.open and not g.get_tree().paused and m.rage == 100.0 and not m.fury and g.strikes_made == s0 and fp.last_result == "cancel", "open %s paused %s rage %.0f" % [fp.open, g.get_tree().paused, m.rage])
+	for _i in 30:
+		await physics_frame
+	_check("Fury menu: cancelling never drinks a potion or opens the menu again by itself", m.mana_pots == 3 and not fp.open and not m.fury, "pots %d" % m.mana_pots)
+	# choose Fury with A
+	await _drive(g, [[2, "l2", true], [2, "r2", true], [9, "l2", false], [9, "r2", false]], 14)
+	for _i in 4:
+		await physics_frame
+	ev = InputEventAction.new()
+	ev.action = "btn_a"
+	ev.pressed = true
+	fp._unhandled_input(ev)
+	await physics_frame
+	await physics_frame
+	_check("Fury menu: A on Fury unpauses and starts Fury (100 rage)", not fp.open and not g.get_tree().paused and m.fury and m.rage == 0.0 and g.strikes_made == s0 and m.mana_pots == 3, "fury %s rage %.0f" % [m.fury, m.rage])
+	g.queue_free()
+	await process_frame
+	# choose Lightning with the keyboard (arrows, Z)
+	g = await _new_game()
+	m = g.mera
+	fp = g.fury_picker
+	m.rage = 100.0
+	s0 = g.strikes_made
+	await _kdrive([[2, KEY_1, true], [2, KEY_2, true], [6, KEY_1, false], [6, KEY_2, false]], 14)
+	var open_k: bool = fp.open
+	await _kdrive([[1, KEY_DOWN, true], [3, KEY_DOWN, false]], 6)
+	var sel_k: int = fp.sel
+	await _kdrive([[1, KEY_Z, true], [3, KEY_Z, false]], 6)
+	for _i in 40:
+		await physics_frame
+	_check("Fury menu, keyboard: 1+2, Down, Z -> lightning strikes (100 rage), no Fury, game running", open_k and sel_k == 1 and not fp.open and not g.get_tree().paused and m.rage == 0.0 and not m.fury and g.strikes_made > s0 and "lightning" in m.move_keys, "open %s sel %d rage %.0f strikes %d/%d" % [open_k, sel_k, m.rage, g.strikes_made, s0])
+	g.queue_free()
+	await process_frame
+	# keyboard cancel with X, mouse / touch tap on a row, and a tap on CANCEL
+	g = await _new_game()
+	m = g.mera
+	fp = g.fury_picker
+	m.rage = 100.0
+	await _kdrive([[2, KEY_1, true], [2, KEY_2, true], [6, KEY_1, false], [6, KEY_2, false]], 14)
+	await _kdrive([[1, KEY_X, true], [3, KEY_X, false]], 6)
+	_check("Fury menu, keyboard: X cancels", not fp.open and not g.get_tree().paused and m.rage == 100.0 and not m.fury, "")
+	await _kdrive([[2, KEY_1, true], [2, KEY_2, true], [6, KEY_1, false], [6, KEY_2, false]], 14)
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = fp.row_rect(1).get_center()
+	fp._unhandled_input(tap)
+	for _i in 40:
+		await physics_frame
+	_check("Fury menu, mouse / touch: a tap on the Lightning row uses it", not fp.open and not g.get_tree().paused and m.rage == 0.0 and fp.last_result == "used:lightning" and "lightning" in m.move_keys, "result %s rage %.0f" % [fp.last_result, m.rage])
+	m.rage = 100.0
+	m.stamina = m.stamina_max
+	for _i in 60:
+		await physics_frame
+	await _kdrive([[2, KEY_1, true], [2, KEY_2, true], [6, KEY_1, false], [6, KEY_2, false]], 14)
+	var reopened: bool = fp.open
+	tap = InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = fp.cancel_rect().get_center()
+	fp._unhandled_input(tap)
+	_check("Fury menu, mouse / touch: a tap on CANCEL leaves it without spending", reopened and not fp.open and not g.get_tree().paused and m.rage == 100.0 and fp.last_result == "cancel", "reopened %s rage %.0f" % [reopened, m.rage])
+	g.queue_free()
+	await process_frame
+	# the chord window works in both orders with the menu too (L2 first raises the bubble for a moment: it drops)
+	for order2 in [["l2", "r2"], ["r2", "l2"]]:
+		for gap2 in [0, 3]:
+			g = await _new_game()
+			m = g.mera
+			fp = g.fury_picker
+			m.rage = 100.0
+			m.mana_pots = 2
+			m.stamina = 10.0
+			await _drive(g, [[5, order2[0], true], [5 + gap2, order2[1], true], [14, order2[0], false], [14 + gap2, order2[1], false]], 40)
+			_check("1+2 (%s then %s, %d frames apart) with lightning owned: the menu opens, no potion, no Fury, no bubble" % [order2[0], order2[1], gap2], fp.open and g.get_tree().paused and m.mana_pots == 2 and not m.fury and not m.barrier_on and m.rage == 100.0, "open %s pots %d fury %s bubble %s" % [fp.open, m.mana_pots, m.fury, m.barrier_on])
+			fp.cancel()
+			g.queue_free()
+			await process_frame
+	# below 100 rage: no menu, fail cue
+	g = await _new_game()
+	m = g.mera
+	fp = g.fury_picker
+	m.rage = 60.0
+	await _drive(g, [[5, "l2", true], [5, "r2", true], [12, "l2", false], [12, "r2", false]], 24)
+	_check("1+2 below 100 rage with extra Fury moves: no menu, no pause, nothing spent", not fp.open and not g.get_tree().paused and m.rage == 60.0 and not m.fury, "")
+	g.queue_free()
+	await process_frame
+	# lightning only (the base Fury is not bought): the chord starts it at once
+	C.test_all = false
+	C.reset()
+	C.moves = {"lightning": true}
+	C.test_lightning = false
+	g = await _new_game()
+	m = g.mera
+	fp = g.fury_picker
+	m.rage = 100.0
+	s0 = g.strikes_made
+	_check("only lightning owned: one Fury option", C.fury_options() == ["lightning"], "%s" % [C.fury_options()])
+	await _drive(g, [[5, "l2", true], [5, "r2", true], [12, "l2", false], [12, "r2", false]], 120)
+	_check("1+2 with only lightning owned: it strikes at once, no menu", not fp.open and not g.get_tree().paused and g.strikes_made > s0 and m.rage == 0.0 and not m.fury, "strikes %d/%d rage %.0f" % [g.strikes_made, s0, m.rage])
+	g.queue_free()
+	await process_frame
+	# Fury locked and lightning locked: 1+2 only says it is locked
+	C.reset()
+	g = await _new_game()
+	m = g.mera
+	m.rage = 100.0
+	await _drive(g, [[5, "l2", true], [5, "r2", true], [12, "l2", false], [12, "r2", false]], 24)
+	_check("1+2 with nothing bought: locked, no menu, nothing spent", not g.fury_picker.open and not m.fury and m.rage == 100.0, "")
+	g.queue_free()
+	await process_frame
+	C.reset()
+	C.test_all = true
+	C.test_lightning = false

@@ -33,8 +33,9 @@ const CONTROLS := [
 	["Down + Y", "Down + S", "EARTHQUAKE: hold Down and press Y, even together. 1 s quake, grounded enemies stunned 5 s (20 mana)", "mera:earthquake"],
 	["L1", "Q", "heal: drink a green potion, +1 size, up to the size cap. One drawing per frame"],
 	["L2", "1", "full bubble while held (3 mana + 4/s). Pulls every item on screen. L1 drinks and it stays"],
-	["R2 (100 rage)", "2", "LIGHTNING: one bolt per enemy on screen, in a quick row. Costs 100 rage"],
-	["L2 + R2 (100 rage)", "1 + 2", "Fury for 12 s. Costs 100 rage. She cannot be hit. In Fury, R2 takes off / lands", "mera:fury_mode"],
+	["R2", "2", "drink a MANA POTION (+30 mana). Also the round L3 button on a phone, E or a left-stick click. R2 waits a moment in case L2 follows. In Fury, R2 takes off / lands"],
+	["L2 + R2 (100 rage)", "1 + 2", "Fury for 12 s. Costs 100 rage. She cannot be hit. Once you buy another Fury move (Lightning) the game pauses on a menu of your Fury moves", "mera:fury_mode"],
+	["Fury menu", "arrows, Z ok, X back", "Up / Down choose, A uses the move, B cancels (nothing is spent). Tap a move on a phone. LIGHTNING: one bolt per enemy on screen, 100 rage", "mera:lightning"],
 	["Down hold", "Down hold", "small bubble, 3 s, subtracts 1 damage, pulls every item on screen. L1 drinks and it stays"],
 	["X just as a shot arrives", "A just as a shot arrives", "reflect it (within 0.15 s of the hitbox): flies back and hurts them"],
 	["L2 just before a hit", "1 just before", "PARRY (within 0.15 s): no damage, attacker staggered and knocked back, shots fly back, x2 counter"],
@@ -261,7 +262,7 @@ func _draw_ui() -> void:
 	ui.draw_rect(Rect2(140 + hx, 78, w, 26), Color(0.05, 0.03, 0.06), false, 3.0)
 	_txt(Vector2(482 + hx, 100), ("%d/%d" % [int(m.rage), int(m.rage_max)]), 24)
 	if m.rage >= 100.0 and not m.fury and not perry and int(Time.get_ticks_msec() / 300) % 2 == 0:
-		_txt(Vector2(140 + hx, 136), Controls.faces("R2 LIGHTNING   ·   L2+R2 FURY   ·   %s SLASH" % Controls.mark_name()), 22, Color(1, 0.3, 0.25))
+		_txt(Vector2(140 + hx, 136), Controls.faces("L2+R2 %s   ·   %s SLASH" % ["FURY MENU" if Carry.fury_options().size() > 1 else "FURY", Controls.mark_name()]), 22, Color(1, 0.3, 0.25))
 	if _flash == "rage" and _flash_t > 0.0:
 		_txt(Vector2(200 + hx, 146), "Fury, lightning and the freeze slash each need 100 rage", 22, Color(1, 0.5, 0.4))
 	if _flash == "fury_chord" and _flash_t > 0.0:
@@ -276,9 +277,10 @@ func _draw_ui() -> void:
 	var pc := Color(0.45, 0.95, 0.45)
 	if _flash == "potions" and _flash_t > 0.0:
 		pc = Color(1, 0.3, 0.3)
-	_txt(Vector2(36 + hx, 146), "HP %d   MANA %d" % [m.potions, m.mana_pots], 26, pc)
+	# v0.26.14: two potion counts that say what they are (the second used to read just "MANA" like the bar below it)
+	_txt(Vector2(36 + hx, 146), Controls.faces("HEAL %d [L1]    MANA POTION %d [R2]" % [m.potions, m.mana_pots]), 26, pc)
 	if game.run_mode:
-		_txt(Vector2(280 + hx, 146), "STAGE %d    LIVES %d    FOES %d" % [game.stage_n, game.lives, maxi(game.quota - game.defeated, 0)], 26, Color(1.0, 0.86, 0.55))
+		_txt(Vector2(520 + hx, 146), "STAGE %d    LIVES %d    FOES %d" % [game.stage_n, game.lives, maxi(game.quota - game.defeated, 0)], 26, Color(1.0, 0.86, 0.55))
 	if _flash == "max" and _flash_t > 0.0:
 		_txt(Vector2(260 + hx, 146), "max size is %dx" % m.scale_cap(), 22, Color(1, 0.6, 0.4))
 	# stamina (v0.4): bar length grows with the max (60 -> 120)

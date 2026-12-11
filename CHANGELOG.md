@@ -2,6 +2,17 @@
 
 All releases are GitHub pre-releases/releases of `xenodorian/mera-the-baby-giant` (public since 2026-10-31; all art, audio and source packs are in this repo). Engine: Godot 4.7.2, Compatibility renderer, native 1920×1080.
 
+## v0.26.14-playable (2026-12-11)
+Windows, Android, and HTML. `SHA256SUMS.txt` covers all three files. Built and published by GitHub Actions.
+- Windows: Mera_Playable_v0.26.14_Windows.exe
+- Android: Mera_Playable_v0.26.14_Android.apk
+- HTML: Mera_Playable_v0.26.14_HTML.zip
+- **R2 (key 2) drinks a mana potion.** +30 mana, on the ground and in the air. It waits one 67 ms chord window first so L2 landing right after still makes Fury and never a potion. E, the left-stick click and the round touch button still drink at once. Mana itself was never removed: the bar and the potion count were still there, but the potion line read `HP n   MANA n` (the same word as the bar under it) and the controls list never mentioned the mana potion. The HUD now reads `HEAL n [L1]   MANA POTION n [R2]`, and the controls list has a mana potion row.
+- **L2 + R2 (1 + 2) is Fury.** It starts Fury at once while Fury is the only Fury move owned. R2 alone is no longer lightning.
+- **Lightning is a paid unlockable:** shop page 2, **200 gold**, locked at the start, saved with the other bought moves (an old save loses the free lightning until it is bought). It is a Fury move.
+- **Fury menu.** Once an extra Fury move is bought, L2 + R2 at 100 rage pauses the game on a menu of the owned Fury moves (Fury, Lightning). Up / Down / d-pad choose, A uses, B / Esc cancels, a tap or click on a move uses it, CANCEL leaves. Cancelling spends nothing. New file `scripts/game/fury_picker.gd`; the list is `Carry.FURY_MOVES`.
+- Tests: 1,050 pass. The same 4 unrelated failures as v0.26.13 remain (the pit-fall hazard and three level-12 mid-boss checks).
+
 ## v0.26.13-playable (2026-11-12)
 Windows, Android, and HTML. `SHA256SUMS.txt` covers all three files.
 - Windows: Mera_Playable_v0.26.13_Windows.exe

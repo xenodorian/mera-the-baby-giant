@@ -210,7 +210,7 @@ func _credits_input(e: InputEvent) -> void:
 ## v0.12.2: two shop pages. Left/Right switch page. Page 1 is the stats, page 2 the moves and summon times.
 const SHOP_PAGES := [
 	["potion_cap", "mana_cap", "card_cap", "card", "fury", "mana_bar", "scale", "key", "respawn"],
-	["move:beam", "move:earthquake", "move:super_quake", "move:rear", "move:fury_mode", "move:homing", "summon:1", "summon:2", "summon:3"],
+	["move:beam", "move:earthquake", "move:super_quake", "move:rear", "move:fury_mode", "move:lightning", "move:homing", "summon:1", "summon:2", "summon:3"],
 ]
 
 
@@ -298,6 +298,8 @@ func _shop_name(i: int) -> String:
 			return "Rear explosion (X + Y)"
 		"move:fury_mode":
 			return "Fury mode (L2 + R2)"
+		"move:lightning":
+			return "Lightning (L2 + R2 picker, 100 rage)"
 		"move:homing":
 			return "Homing shots (quick fire bolts seek enemies)"
 		"summon:1":

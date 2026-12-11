@@ -32,12 +32,14 @@ v0.4: every button acts on the frame it is pressed. Moves marked with a **mana**
 | In the air: **X** | jump attack. X again: second hit |
 | In the air: **Y** (e.g. Up, then Y) | aerial dash (once per jump), 6 stamina, 1600 px/s, same timing as the ground dash. In Fury flight Y is a quick fire (5 stamina) |
 | **L1** | heal: drink one carried green potion, +1 size, up to the size cap (3x until the shop raises it, 9x at most). Every heal-pose frame stays up for one rendered frame. The size lands on frame 7, about 0.12 s after the press. No potion = "fail" cue. **Inside either bubble, L1 drinks at once and the bubble stays up.** **E** or **left-stick click** drinks a blue mana potion (+30 mana) without leaving the bubble |
-| **L2** | full bubble while held: 3 mana to raise, 4 / s. It **pulls every item on screen to her**. A press just before a hit still parries. Letting go before the bubble forms does nothing else (it is not lightning) |
+| **L2** | full bubble while held: 3 mana to raise, 4 / s. It **pulls every item on screen to her**. A press just before a hit still parries. Letting go before the bubble forms does nothing else |
 | **L2 hold** | heal pose, then a spherical barrier that blocks every hit while held: 3 stamina to raise, 4 / s held. The bubble is fitted around the whole pose at every size and facing, and is her hurtbox while up |
 | **L2 just before a hit** (pressed at most 150 ms before it lands) | **parry**: no damage, the attacker is staggered **2 s** and slid **400 px** (bosses stay), and for 0.9 s Mera's hits do ×2. Holding the full bubble after that window **stops all damage** and slides the attacker **200 px** with no stun. Any other button except L1 drops the bubble and does that move. **L1 drinks a potion and the bubble stays** |
-| **Y while the L2 bubble is up** | drops the bubble and does Y (quick fire, or a chord). Lightning is R2, not Y |
-| **L2 + R2** together (within 67 ms, either order, or R2 while the L2 bubble is up) at 100 rage or more, outside Fury | **Fury** for 12 s. Costs **100 rage** (a bigger meter keeps the rest). She cannot be hit while it lasts. The bubble drops if it was up. Below 100 rage: fail cue |
-| **R2** alone | **lightning**: costs **100 rage**. One bolt per enemy on screen, in a quick row. Nobody on screen: one bolt in front of her. In Fury: take off / land |
+| **Y while the L2 bubble is up** | drops the bubble and does Y (quick fire, or a chord). Lightning is never Y (v0.26.14: it is in the Fury menu, see L2 + R2) |
+| **L2 + R2** together (within 67 ms, either order, or R2 while the L2 bubble is up) at 100 rage or more, outside Fury | **Fury** for 12 s (the chord, 1 + 2 on a keyboard). Costs **100 rage** (a bigger meter keeps the rest). She cannot be hit while it lasts. The bubble drops if it was up. Below 100 rage: fail cue, no menu. **v0.26.14: with only Fury owned the chord starts it at once. Once an extra Fury move is bought (Lightning, shop page 2) the game pauses on the Fury menu instead** (see below); nothing is spent until you pick a move |
+| **Fury menu** (opens on L2 + R2 when two or more Fury moves are owned) | the game is paused. **Up / Down** (or Left / Right, d-pad, stick) choose, **A** (Z, Enter) uses the highlighted move and unpauses, **B** (X, Esc) cancels and unpauses with nothing spent, a **tap or click** on a move uses it and a tap on **CANCEL** leaves. Start / the PAUSE button do nothing while it is open. Fury first, then Lightning |
+| **R2** alone (v0.26.14) | **drinks a mana potion** (+30 mana): one potion is used, none is used when the bar is full, no potion = fail cue + HUD note. It waits one chord window (67 ms) so that L2 landing right after makes Fury, never a potion. Works on the ground and in the air, and in the small crouch bubble (the bubble stays). Inside the full L2 bubble R2 is Fury, and in Fury R2 takes off / lands. **E**, the left-stick click (L3) and the round touch button in the d-pad still drink at once. The HUD line reads `HEAL n [L1]   MANA POTION n [R2]` |
+| **Lightning** (v0.26.14, bought: shop page 2, **200 gold**) | no longer on R2. It is a Fury-menu move: L2 + R2, choose Lightning. Costs **100 rage**. One bolt per enemy on screen, in a quick row. Nobody on screen: one bolt in front of her. If the Fury is not bought but Lightning is, L2 + R2 starts Lightning at once |
 | **R1** (v0.7) | **summon an ally** with a collected card. One card type: she comes at once. Several types: a picker (game paused; Left/Right, R1/A summon, B cancel). No usable card: fail cue + HUD note |
 | **R1** | **summon an ally** (from v0.7: needs a collected ally card; with several card types a picker opens). No card: fail cue |
 | Fury flight | Up in the air takes off. 8-way movement; Mera tilts head-first toward where she flies and eases upright when hovering. Raised-arms pose while moving, tucked hover while idle. Down at ground level, or R2, lands |
@@ -55,7 +57,7 @@ v0.4: every button acts on the frame it is pressed. Moves marked with a **mana**
 
 Buttons held when the chest opens are ignored for the first 0.25 s, so an attack in progress does not act on the puzzle.
 
-**Locked moves.** The beam finisher (X X X then Y), the earthquake (Down+Y), the super earthquake (Down+Y at full rage, after the earthquake is bought), the rear explosion (X+Y) and Fury (L2+R2) start locked. They are bought on shop page 2 (Left/Right switches the pages). A locked input does nothing special: it falls back to the normal move.
+**Locked moves.** The beam finisher (X X X then Y), the earthquake (Down+Y), the super earthquake (Down+Y at full rage, after the earthquake is bought), the rear explosion (X+Y) Fury (L2+R2) and Lightning (a Fury-menu move, 200 gold) start locked. They are bought on shop page 2 (Left/Right switches the pages). A locked input does nothing special: it falls back to the normal move.
 
 ## Keyboard (v0.8 PC layout, user request t86u)
 Every key is just another binding of the same action, so combos, chords (67 ms window), L2 tap vs hold and the parry window behave exactly as on a pad. No key is shared between two actions (test "input map: no key is shared").
@@ -71,7 +73,7 @@ Every key is just another binding of the same action, so combos, chords (67 ms w
 | **E** | left-stick click | mana potion. On Android the round **L3** button in the middle of the on-screen d-pad does the same |
 | **W** | R1 | summon an ally |
 | **1** (top row only) | L2 | hold = full bubble, just before a hit = parry |
-| **2** (top row only) | R2 | alone = lightning (costs 100 rage). **1 + 2** = Fury. Numpad 1 and 2 are not these |
+| **2** (top row only) | R2 | alone = a mana potion (after 67 ms). **1 + 2** = Fury, or the Fury menu once an extra Fury move is bought. Numpad 1 and 2 are not these |
 | **Numpad 5** (keyboard), **R3** (pad) or a **tap on the screen** (mobile) at 100 rage or more | R3 | **freeze slash**: costs **100 rage**. Freezes Mera and every enemy. Every enemy on screen gets a mark, 1–9 (numbers repeat past 9; one input slashes all with that number). On a keyboard the mark is that digit; on a pad or a touchscreen it is the matching arrow (5 is a dot). Top-row number, numpad direction, right-stick flick, swipe, or tap / R3 / numpad 5 slashes for a flat 15 and plays the slice. The world unfreezes the moment every number shown is entered, or after 8 s. This does not start Fury |
 | Enter or F1 | Start | pause menu (continue, restart level, title, controls, quit). B / Start / Esc continues. Owned respawn opens Ambidex or Soul Maze on death |
 | Tab or G | (unbound; the gallery does not open) | |
@@ -113,7 +115,7 @@ Numpad digits (Num Lock on) are the right stick: 8 up, 2 down, 4 left, 6 right, 
 - Not enough mana: the fail cue plays, the MANA bar flashes, and the move doesn't start.
 - Blue potions: +30 mana. Blue-and-white potions: +5 max mana, up to 200. A gold sphere: +5 max rage, up to 200.
 - Costs: quick fire 5 (the fast quick fire too), Up + Y triple bolt 15, ground dash 6, aerial dash 6, rear explosion 12, beam combo 20, bubble 3 to raise + 4 / s held.
-- Free: attacks, back dodge, dodge attack, rising slash, slam, jumps, heal and lightning (rage), Fury.
+- Free: attacks, back dodge, dodge attack, rising slash, slam, jumps, heal. Bought: Fury and Lightning (both cost rage).
 
 ## Interpretations
 - "X modifies the jump into a jump attack" and "Y modifies the jump into an aerial dash": jump with Up, then press X or Y in the air.
