@@ -34,8 +34,14 @@ const PRICE_RESPAWN := 200
 const ALLIES := ["priestess", "ranger", "brawler", "dancer", "cl_knight", "cl_ranger", "cl_weaver", "perry"]
 
 ## v0.12.2 unlocks (shop page 2). Moves start locked; buy them in the shop.
-const MOVE_IDS := ["beam", "earthquake", "super_quake", "rear", "fury_mode", "homing"]
-const PRICE_MOVE := {"beam": 150, "earthquake": 120, "super_quake": 220, "rear": 100, "fury_mode": 250, "homing": 160}
+const MOVE_IDS := ["beam", "earthquake", "super_quake", "rear", "fury_mode", "lightning", "homing"]
+const PRICE_MOVE := {"beam": 150, "earthquake": 120, "super_quake": 220, "rear": 100, "fury_mode": 250, "lightning": 200, "homing": 160}
+## v0.26.14: the moves L2 + R2 (the Fury chord) can start, in picker order. Each costs 100 rage. "fury_mode" is the base Fury;
+## every other id is an extra Fury move bought in the shop. With one owned, the chord starts it at once; with two or more
+## the game pauses on a picker (scripts/game/fury_picker.gd). A new extra Fury move only needs an entry here, a
+## FuryPicker.INFO row, a case in mera.gd run_fury_move() and a row in the shop.
+const FURY_MOVES := ["fury_mode", "lightning"]
+static var test_lightning := false              # tests: lightning owned without buying it (test_all leaves it off, like homing)
 const SUMMON_S := [30.0, 60.0, 90.0, 120.0]     # how long a summoned ally stays: tier 0 is the base
 const PRICE_SUMMON := [90, 160, 240]            # the price of tier 1, 2, 3 (bought in order)
 static var moves: Dictionary = {}               # move id -> true once bought
@@ -104,7 +110,18 @@ static func ensure() -> void:
 static func owns(id: String) -> bool:
 	if id == "homing":
 		return test_homing or bool(moves.get(id, false))      # test_all leaves homing off so the old bolt tests keep their aim
+	if id == "lightning":
+		return test_lightning or bool(moves.get(id, false))   # test_all leaves lightning off so L2+R2 stays a plain Fury in old tests
 	return test_all or bool(moves.get(id, false))
+
+
+## v0.26.14: the Fury-chord moves the player owns, in picker order (see FURY_MOVES)
+static func fury_options() -> Array:
+	var out: Array = []
+	for id: String in FURY_MOVES:
+		if owns(id):
+			out.append(id)
+	return out
 
 
 ## v0.12.2: how long a summoned ally stays on the map

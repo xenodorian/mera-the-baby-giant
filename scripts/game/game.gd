@@ -122,6 +122,7 @@ var cards := {}               # ally id -> cards held
 var allies_on: Array = []
 var summons := 0
 var picker: CanvasLayer
+var fury_picker: CanvasLayer        # v0.26.14: L2 + R2 with extra Fury moves bought (scripts/game/fury_picker.gd)
 var card_nodes: Array = []          # --enemy=ID: one of that enemy ahead of Mera (screenshots)
 # v0.8 (S4) impact pass, breakables, secrets, debris (scripts/game/props.gd, prop.gd, debris.gd, hit_stop.gd)
 const PROP := preload("res://scripts/game/prop.gd")
@@ -181,6 +182,9 @@ func _ready() -> void:
 	picker = load("res://scripts/game/ally_picker.gd").new()
 	picker.game = self
 	add_child(picker)
+	fury_picker = load("res://scripts/game/fury_picker.gd").new()
+	fury_picker.game = self
+	add_child(fury_picker)
 	marker = load("res://scripts/game/mark_slash.gd").new()
 	marker.game = self
 	add_child(marker)
@@ -2400,6 +2404,8 @@ var paused_play := false          # v0.9.1: Start freezes gameplay (the controls
 
 func toggle_pause() -> void:
 	if picker != null and picker.open:
+		return
+	if fury_picker != null and fury_picker.open:
 		return
 	if puzzle != null and is_instance_valid(puzzle):
 		return                                      # a chest puzzle owns the pause

@@ -716,7 +716,7 @@ func _try_ground_actions() -> bool:
 	if crouch_bubble_on():
 		_sip()
 		_drink_mana()
-	if crouch_bubble_on() and not _pressed_since(-1e9, ["btn_x", "btn_y", "btn_a", "btn_b", "up", "r1", "l2", "r2"]).is_empty():
+	if crouch_bubble_on() and not _pressed_since(-1e9, ["btn_x", "btn_y", "btn_a", "btn_b", "up", "r1", "l2"]).is_empty():
 		crouch_bubble_left = 0.0
 	var x := _find("btn_x")
 	var y := _find("btn_y")
@@ -839,8 +839,24 @@ func add_rage_max(v: float) -> void:
 	add_rage(v)
 
 
+## v0.26.14: R2 alone drinks a mana potion. It waits out the chord window first (CHORD_MS) so that L2 landing a moment
+## later still makes the Fury chord and never a potion. Never while L2 is held (that is the Fury chord), never in Fury
+## (R2 takes off / lands there). Returns the press, or {} while it should still wait.
+func _r2_potion_press() -> Dictionary:
+	if fury or held["l2"]:
+		return {}
+	var r2 := _find("r2")
+	if r2.is_empty() or now - float(r2["t"]) < CHORD_MS:
+		return {}
+	if not _find("l2", float(r2["t"]) - CHORD_MS).is_empty():
+		return {}
+	return r2
+
+
 func _drink_mana() -> bool:
-	var e := _find("mana")
+	var e := _find("mana")                     # E / L3 / left-stick click / the round touch button: at once
+	if e.is_empty():
+		e = _r2_potion_press()                 # R2 (key 2): after the chord window
 	if e.is_empty():
 		return false
 	_use(e)
@@ -1098,8 +1114,8 @@ func _special_buttons() -> bool:
 	var r1 := _find("r1")
 	var l2 := _find("l2")
 	var r2 := _find("r2")
-	# R2 alone is lightning. L2+R2 (either order, or R2 while the bubble is held) is Fury.
-	# In Fury, R2 still takes off or lands.
+	# v0.26.14: L2+R2 (either order, or R2 while the bubble is held) is the Fury chord. R2 alone is a mana potion
+	# (_drink_mana, once the chord window has passed). In Fury, R2 still takes off or lands.
 	if not r2.is_empty():
 		if fury:
 			_use(r2)
@@ -1109,9 +1125,7 @@ func _special_buttons() -> bool:
 		var l2c := _find("l2", float(r2["t"]) - CHORD_MS)
 		if not l2c.is_empty() or held["l2"]:
 			_use(r2); _use(l2c)
-			return _try_fury()
-		_use(r2)
-		return _try_lightning()
+			return _fury_chord()
 	if not l1.is_empty():
 		_use(l1)
 		if potions > 0 and size < scale_cap():
@@ -1133,26 +1147,60 @@ func _special_buttons() -> bool:
 		var r2c := _find("r2", float(l2["t"]) - CHORD_MS)
 		if not fury and (not r2c.is_empty() or held["r2"]):
 			_use(r2c)
-			return _try_fury()
+			return _fury_chord()
 		_start_move("barrier")
 		mv["no_tap"] = true
 		return true
 	return false
 
 
-func _try_fury() -> bool:
-	if not Carry.owns("fury_mode"):                # v0.12.2: Fury is bought in the shop
+## v0.26.14 the Fury chord (L2 + R2). One owned Fury move (the base Fury) starts at once. Two or more (an extra Fury
+## move was bought, e.g. lightning) pause the game on the Fury picker, which calls run_fury_move() with the choice.
+## Below 100 rage nothing opens: fail cue and the rage note. True only when a move animation started (lightning).
+func _fury_chord() -> bool:
+	var opts := Carry.fury_options()
+	if opts.is_empty():
 		Sfx.play("fail", 1.4, -6.0)
-		if game:
+		if game:                                    # v0.12.2: Fury is bought in the shop
 			game.flash_hud("pickup:Fury is locked. Buy it in the shop (page 2)")
 		return false
-	if rage >= 100.0 and not rage_spending and not fury:
-		start_fury()
+	if fury or rage_spending or rage < FURY_COST:
+		Sfx.play("fail", 1.4, -6.0)
+		if game:
+			game.flash_hud("rage")
 		return false
-	Sfx.play("fail", 1.4, -6.0)
-	if game:
-		game.flash_hud("rage")
+	if opts.size() == 1 or game == null or game.fury_picker == null:
+		return run_fury_move(String(opts[0])) and not fury      # lightning is a move animation (true); Fury is not (false)
+	game.fury_picker.show_choices(opts)             # pauses the game; nothing is spent until a move is chosen
 	return false
+
+
+## start one Fury-chord move (the picker's choice, or the only one owned). Costs 100 rage. True when it started.
+func run_fury_move(id: String) -> bool:
+	if fury or rage_spending or rage < FURY_COST or not Carry.owns(id):
+		Sfx.play("fail", 1.4, -6.0)
+		if game:
+			game.flash_hud("rage")
+		return false
+	match id:
+		"fury_mode":
+			start_fury()
+			return true
+		"lightning":
+			if state not in ["dead", "gallery"]:
+				return _try_lightning()
+	Sfx.play("fail", 1.4, -6.0)
+	return false
+
+
+## after a pause that took input away from her (the Fury picker): forget buffered presses and take the buttons that
+## are still down as already held, so a trigger kept down through the pause is not a fresh press when play resumes
+func resync_input() -> void:
+	_pending.clear()
+	presses.clear()
+	for a in TRACK:
+		held[a] = pressed(a)
+		held_since[a] = now
 
 
 func _try_lightning() -> bool:
@@ -1245,6 +1293,8 @@ func _air_tick(delta: float) -> void:
 
 
 func _special_air() -> bool:
+	if _drink_mana():                       # v0.26.14: R2 / E also drink in the air
+		return true
 	var r2 := _find("r2")
 	var l2 := _find("l2")
 	if not r2.is_empty():
@@ -1255,16 +1305,13 @@ func _special_air() -> bool:
 		var l2c := _find("l2", float(r2["t"]) - CHORD_MS)
 		if not l2c.is_empty() or held["l2"]:
 			_use(r2); _use(l2c)
-			_try_fury()
+			_fury_chord()
 			return true
-		_use(r2)
-		_try_lightning()
-		return true
 	elif not l2.is_empty():
 		var r2c := _find("r2", float(l2["t"]) - CHORD_MS)
 		if not fury and (not r2c.is_empty() or held["r2"]):
 			_use(l2); _use(r2c)
-			_try_fury()
+			_fury_chord()
 			return true
 		elif not flying:
 			_use(l2)
@@ -1832,8 +1879,9 @@ func _move_tick(delta: float) -> void:
 			var r2b := _find("r2", float(mv["t0"]) - CHORD_MS)
 			if not r2b.is_empty() and not fury:
 				_use(r2b)
-				_try_fury()
-				if fury:
+				_fury_chord()
+				var picking: bool = game != null and game.fury_picker != null and game.fury_picker.open
+				if fury or picking:
 					barrier_on = false
 					barrier.visible = false
 					_root_from_body()
@@ -1887,17 +1935,6 @@ func _move_tick(delta: float) -> void:
 		"datk2_fall":
 			pass
 		_:
-			if k == "lightning" and not mv.get("fired", false):
-				var l2b := _find("l2", float(mv["t0"]) - CHORD_MS)
-				if not l2b.is_empty() or held["l2"]:
-					_use(l2b)
-					add_rage(FURY_COST)
-					if not move_keys.is_empty() and String(move_keys[move_keys.size() - 1]) == "lightning":
-						move_keys.pop_back()
-					_root_from_body()
-					_go_neutral()
-					_try_fury()
-					return
 			if k in ["quick_fire", "rear_blast", "heal", "lightning", "atk2_1", "atk2_2", "atk3", "djump_v", "djump_f"]:
 				if on_ground:
 					vel.x = 0.0
