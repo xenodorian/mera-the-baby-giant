@@ -1,0 +1,89 @@
+name: deploy-pages
+
+# Publishes a release's HTML/Web build (Mera_Playable_v*_HTML.zip) to GitHub Pages:
+#   https://xenodorian.github.io/mera-the-baby-giant/
+#
+# Triggers:
+#   - workflow_run of "build-release": build-release creates releases with GITHUB_TOKEN, and releases made
+#     with GITHUB_TOKEN do NOT fire the "release" event. So CI-built releases are picked up here, after
+#     build-release has finished uploading the HTML zip (no race).
+#   - release [published]: releases published by hand (or with a personal token).
+#   - workflow_dispatch: deploy any tag by hand; leave "tag" empty for the newest published release.
+# In every case the site gets the newest published (non-draft) release that has an HTML zip, so
+# republishing or editing an older release never rolls the site back.
+
+on:
+  workflow_run:
+    workflows: [build-release]
+    types: [completed]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (empty = newest published release with an HTML zip)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pick the release and download its HTML build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WANT: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl site
+          if [ -n "$WANT" ]; then
+            TAG="$WANT"
+          else
+            TAG=""
+            for t in $(gh release list --repo "$REPO" --exclude-drafts --limit 30 --json tagName,publishedAt \
+                         --jq 'sort_by(.publishedAt) | reverse | .[].tagName'); do
+              if gh release view "$t" --repo "$REPO" --json assets --jq '.assets[].name' | grep -q '_HTML\.zip$'; then
+                TAG="$t"; break
+              fi
+            done
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No published release with an HTML zip found."; exit 1
+          fi
+          echo "Deploying $TAG"
+          gh release download "$TAG" --repo "$REPO" --pattern 'Mera_Playable_*_HTML.zip' --dir dl
+          ZIP=$(ls dl/Mera_Playable_*_HTML.zip | head -n 1)
+          unzip -q "$ZIP" -d site
+          # If the zip wraps everything in one folder, lift it so index.html is at the root.
+          if [ ! -f site/index.html ]; then
+            INNER=$(find site -mindepth 2 -maxdepth 2 -name index.html | head -n 1)
+            [ -n "$INNER" ] && DIR=$(dirname "$INNER") && mv "$DIR"/* "$DIR"/.[!.]* site/ 2>/dev/null || true
+          fi
+          for f in index.html index.js index.wasm index.pck; do test -s "site/$f"; done
+          touch site/.nojekyll
+          echo "$TAG" > site/release-tag.txt
+          ls -la site
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
